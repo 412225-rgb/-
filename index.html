@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學習進度管理系統 - 電腦專題</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .task-card {
+            transition: all 0.3s ease;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .completed-card {
+            background-color: #f9fafb !important;
+            opacity: 0.65;
+            border-color: #e5e7eb !important;
+        }
+        .strikethrough {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+        /* 隱藏捲軸但保持功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-[1400px] mx-auto">
+        <!-- 標題區域 -->
+        <header class="mb-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-800 tracking-tight">學習進度管理系統</h1>
+                <p class="text-slate-500 text-sm mt-1 font-medium">整合作業、考試、訂正與報告，全方位掌握學習動態。</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="stats" class="bg-white p-4 rounded-2xl shadow-sm flex gap-4 md:gap-8 overflow-x-auto no-scrollbar border border-white">
+                    <div class="text-center min-w-[90px]">
+                        <span class="block text-2xl font-bold text-blue-600" id="pendingTasks">0</span>
+                        <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">待辦作業</span>
+                    </div>
+                    <div class="text-center border-l pl-4 md:pl-8 min-w-[90px]">
+                        <span class="block text-2xl font-bold text-red-500" id="upcomingExams">0</span>
+                        <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">即將考試</span>
+                    </div>
+                    <div class="text-center border-l pl-4 md:pl-8 min-w-[90px]">
+                        <span class="block text-2xl font-bold text-orange-500" id="pendingCorrections">0</span>
+                        <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">待辦訂正</span>
+                    </div>
+                    <div class="text-center border-l pl-4 md:pl-8 min-w-[90px]">
+                        <span class="block text-2xl font-bold text-purple-600" id="pendingPresentations">0</span>
+                        <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">待辦報告</span>
+                    </div>
+                </div>
+                <button id="clearCompletedBtn" class="ml-4 bg-gray-100 hover:bg-gray-200 text-sm px-3 py-2 rounded-md">清除已完成</button>
+            </div>
+        </header>
+
+        <!-- 新增項目表單 -->
+        <div class="bg-white rounded-2xl shadow-sm p-6 mb-10 border border-gray-100">
+            <h2 class="text-lg font-semibold mb-4 flex items-center gap-2 text-slate-700">
+                <div class="p-1 bg-indigo-50 rounded-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                </div>
+                新增學習任務
+            </h2>
+            <form id="trackerForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">任務類型</label>
+                    <select id="type" class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm focus:ring-2 focus:ring-indigo-500 border focus:border-indigo-500 transition-all">
+                        <option value="assignment">作業 (Assignment)</option>
+                        <option value="exam">考試 (Exam)</option>
+                        <option value="correction">訂正 (Correction)</option>
+                        <option value="presentation">報告 (Presentation)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">科目 / 任務名稱</label>
+                    <input type="text" id="title" placeholder="例如：英文口說報告" required class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm focus:ring-2 focus:ring-indigo-500 border focus:border-indigo-500 transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">日期 (截止/考試)</label>
+                    <input type="date" id="date" required class="w-full rounded-xl border-gray-200 bg-gray-50 p-3 text-sm focus:ring-2 focus:ring-indigo-500 border focus:border-indigo-500 transition-all">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl transition duration-200 shadow-md shadow-indigo-100">
+                        加入管理清單
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 列表區域 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <!-- 作業欄位 -->
+            <div class="flex flex-col">
+                <h3 class="text-lg font-bold text-slate-700 mb-5 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3 h-3 bg-blue-500 rounded-full"></span>
+                        作業進度
+                    </span>
+                    <span id="count-assignment" class="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-md">0</span>
+                </h3>
+                <div id="assignmentList" class="space-y-4"></div>
+            </div>
+
+            <!-- 考試欄位 -->
+            <div class="flex flex-col">
+                <h3 class="text-lg font-bold text-slate-700 mb-5 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3 h-3 bg-red-500 rounded-full"></span>
+                        考試倒數
+                    </span>
+                    <span id="count-exam" class="text-xs bg-red-50 text-red-600 px-2 py-1 rounded-md">0</span>
+                </h3>
+                <div id="examList" class="space-y-4"></div>
+            </div>
+
+            <!-- 訂正欄位 -->
+            <div class="flex flex-col">
+                <h3 class="text-lg font-bold text-slate-700 mb-5 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3 h-3 bg-orange-500 rounded-full"></span>
+                        訂正追蹤
+                    </span>
+                    <span id="count-correction" class="text-xs bg-orange-50 text-orange-600 px-2 py-1 rounded-md">0</span>
+                </h3>
+                <div id="correctionList" class="space-y-4"></div>
+            </div>
+
+            <!-- 報告欄位 -->
+            <div class="flex flex-col">
+                <h3 class="text-lg font-bold text-slate-700 mb-5 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <span class="w-3 h-3 bg-purple-500 rounded-full"></span>
+                        報告籌備
+                    </span>
+                    <span id="count-presentation" class="text-xs bg-purple-50 text-purple-600 px-2 py-1 rounded-md">0</span>
+                </h3>
+                <div id="presentationList" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示框 -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 hidden bg-slate-800 text-white px-8 py-3 rounded-2xl shadow-2xl transform translate-y-20 transition-all duration-300 z-50 text-sm font-medium">
+        已更新進度！
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('studyTasks')) || [];
+
+        const form = document.getElementById('trackerForm');
+        const lists = {
+            assignment: document.getElementById('assignmentList'),
+            exam: document.getElementById('examList'),
+            correction: document.getElementById('correctionList'),
+            presentation: document.getElementById('presentationList')
+        };
+
+        render();
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newTask = {
+                id: Date.now(),
+                type: document.getElementById('type').value,
+                title: document.getElementById('title').value,
+                date: document.getElementById('date').value,
+                progress: 0,
+                completed: false
+            };
+            tasks.push(newTask);
+            saveAndRender();
+            form.reset();
+            showToast("成功新增任務！✨");
+        });
+
+        document.getElementById('clearCompletedBtn').addEventListener('click', () => {
+            const hasCompleted = tasks.some(t => t.completed);
+            if (!hasCompleted) {
+                showToast('目前沒有已完成的項目');
+                return;
+            }
+            if (!confirm('確定要刪除所有已完成的任務嗎？此動作無法復原。')) return;
+            tasks = tasks.filter(t => !t.completed);
+            saveAndRender();
+            showToast('已清除所有已完成項目');
+        });
+
+        function saveAndRender() {
+            localStorage.setItem('studyTasks', JSON.stringify(tasks));
+            render();
+        }
+
+        function deleteTask(id) {
+            // 刪除前確認
+            if (!confirm('確定要刪除此任務嗎？')) return;
+            tasks = tasks.filter(t => t.id !== id);
+            saveAndRender();
+            showToast("已從清單移除");
+        }
+
+        function toggleComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                task.progress = task.completed ? 100 : 0;
+                saveAndRender();
+                showToast(task.completed ? "做得好！完成了一項任務 🎉" : "任務已重新開啟");
+            }
+        }
+
+        function updateProgress(id, value) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.progress = parseInt(value);
+                const wasCompleted = task.completed;
+                task.completed = (task.progress === 100);
+                localStorage.setItem('studyTasks', JSON.stringify(tasks));
+                
+                // 更新統計數字
+                renderStats();
+                
+                // 視覺更新
+                const card = document.querySelector(`[data-id="${id}"]`);
+                if (card) {
+                    if (task.completed) card.classList.add('completed-card');
+                    else card.classList.remove('completed-card');
+                    
+                    const title = card.querySelector('.task-title');
+                    if (task.completed) title.classList.add('strikethrough');
+                    else title.classList.remove('strikethrough');
+                    
+                    card.querySelector('.progress-text').innerText = `${task.progress}%`;
+                    
+                    // 如果狀態切換了，建議重新渲染以維持排序
+                    if (wasCompleted !== task.completed) {
+                        setTimeout(render, 500);
+                    }
+                }
+            }
+        }
+
+        function calculateDaysLeft(targetDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const target = new Date(targetDate);
+            const diffTime = target - today;
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function renderStats() {
+            const getCount = (type) => tasks.filter(t => t.type === type && !t.completed).length;
+            
+            document.getElementById('pendingTasks').innerText = getCount('assignment');
+            document.getElementById('upcomingExams').innerText = tasks.filter(t => t.type === 'exam').length;
+            document.getElementById('pendingCorrections').innerText = getCount('correction');
+            document.getElementById('pendingPresentations').innerText = getCount('presentation');
+
+            // 更新各欄位小數字
+            Object.keys(lists).forEach(type => {
+                document.getElementById(`count-${type}`).innerText = tasks.filter(t => t.type === type).length;
+            });
+        }
+
+        function createTaskCard(task) {
+            // 使用安全的 DOM 操作而非 innerHTML，避免 XSS
+            const daysLeft = calculateDaysLeft(task.date);
+            const isOverdue = daysLeft < 0;
+            const statusClass = isOverdue ? 'text-gray-400' : (daysLeft <= 3 ? 'text-red-500 font-bold' : 'text-slate-500');
+            const daysText = isOverdue ? '已過期' : (daysLeft === 0 ? '今天截止' : `${daysLeft} 天後`);
+
+            const themes = {
+                assignment: { accent: 'accent-blue-600', text: 'text-blue-600', bg: 'bg-blue-600' },
+                correction: { accent: 'accent-orange-500', text: 'text-orange-500', bg: 'bg-orange-500' },
+                presentation: { accent: 'accent-purple-600', text: 'text-purple-600', bg: 'bg-purple-600' }
+            };
+            const theme = themes[task.type] || { accent: 'accent-indigo-600', text: 'text-indigo-600', bg: 'bg-indigo-600' };
+
+            const card = document.createElement('div');
+            card.className = `task-card bg-white p-5 rounded-2xl border border-gray-100 shadow-sm ${task.completed ? 'completed-card' : ''}`;
+            card.setAttribute('data-id', task.id);
+
+            const top = document.createElement('div');
+            top.className = 'flex justify-between items-start mb-3';
+
+            const left = document.createElement('div');
+            left.className = 'flex gap-3';
+
+            const chkBtn = document.createElement('button');
+            chkBtn.className = 'mt-1 flex-shrink-0 transition-transform active:scale-90';
+            chkBtn.setAttribute('aria-label', task.completed ? '標記為未完成' : '標記為已完成');
+            chkBtn.addEventListener('click', () => toggleComplete(task.id));
+
+            if (task.completed) {
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('class', `h-6 w-6 ${theme.text}`);
+                svg.setAttribute('viewBox', '0 0 20 20');
+                svg.setAttribute('fill', 'currentColor');
+                svg.innerHTML = `<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />`;
+                chkBtn.appendChild(svg);
+            } else {
+                const div = document.createElement('div');
+                div.className = 'h-6 w-6 border-2 border-gray-300 rounded-full hover:border-indigo-400 transition-colors bg-white';
+                chkBtn.appendChild(div);
+            }
+
+            const meta = document.createElement('div');
+            const title = document.createElement('h4');
+            title.className = `font-bold text-slate-800 task-title leading-tight ${task.completed ? 'strikethrough' : ''}`;
+            title.textContent = task.title; // 安全做法
+
+            const subtitle = document.createElement('span');
+            subtitle.className = `text-[11px] font-medium ${statusClass}`;
+            subtitle.textContent = `${daysText} | ${task.date}`;
+
+            meta.appendChild(title);
+            meta.appendChild(subtitle);
+
+            left.appendChild(chkBtn);
+            left.appendChild(meta);
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'text-gray-300 hover:text-red-400 transition p-1';
+            delBtn.setAttribute('aria-label', '刪除任務');
+            delBtn.addEventListener('click', () => deleteTask(task.id));
+            delBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>`;
+
+            top.appendChild(left);
+            top.appendChild(delBtn);
+
+            const bottom = document.createElement('div');
+            bottom.className = 'mt-4';
+
+            const statusRow = document.createElement('div');
+            statusRow.className = 'flex justify-between text-[10px] mb-1.5 uppercase font-bold tracking-wider';
+
+            const statusText = document.createElement('span');
+            statusText.className = 'text-slate-400';
+            statusText.textContent = task.completed ? '已完成' : '進行中';
+
+            const progressText = document.createElement('span');
+            progressText.className = 'text-slate-600 progress-text';
+            progressText.textContent = `${task.progress}%`;
+
+            statusRow.appendChild(statusText);
+            statusRow.appendChild(progressText);
+
+            const input = document.createElement('input');
+            input.type = 'range';
+            input.min = '0';
+            input.max = '100';
+            input.value = String(task.progress);
+            input.className = `w-full h-1.5 bg-gray-100 rounded-lg appearance-none cursor-pointer ${theme.accent}`;
+            input.addEventListener('input', (e) => updateProgress(task.id, e.target.value));
+
+            bottom.appendChild(statusRow);
+            bottom.appendChild(input);
+
+            card.appendChild(top);
+            card.appendChild(bottom);
+
+            return card;
+        }
+
+        function render() {
+            // 清空所有列表
+            Object.values(lists).forEach(list => list.innerHTML = '');
+            
+            renderStats();
+
+            // 排序：未完成在前，日期由近到遠
+            const sortedTasks = tasks.sort((a, b) => {
+                if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                return new Date(a.date) - new Date(b.date);
+            });
+
+            const categorized = {
+                assignment: sortedTasks.filter(t => t.type === 'assignment'),
+                exam: sortedTasks.filter(t => t.type === 'exam'),
+                correction: sortedTasks.filter(t => t.type === 'correction'),
+                presentation: sortedTasks.filter(t => t.type === 'presentation')
+            };
+
+            // 渲染一般任務 (作業、訂正、報告)
+            ['assignment', 'correction', 'presentation'].forEach(type => {
+                if (categorized[type].length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'bg-dashed border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center text-gray-400 text-xs font-medium';
+                    empty.textContent = '尚無相關任務';
+                    lists[type].appendChild(empty);
+                } else {
+                    categorized[type].forEach(t => lists[type].appendChild(createTaskCard(t)));
+                }
+            });
+
+            // 渲染考試
+            if (categorized.exam.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'bg-dashed border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center text-gray-400 text-xs font-medium';
+                empty.textContent = '尚無考試計畫';
+                lists.exam.appendChild(empty);
+            } else {
+                categorized.exam.forEach(task => {
+                    const daysLeft = calculateDaysLeft(task.date);
+                    const isUrgent = daysLeft <= 3 && daysLeft >= 0;
+                    const isOverdue = daysLeft < 0;
+                    
+                    const container = document.createElement('div');
+                    container.className = 'task-card p-5 rounded-2xl border shadow-sm flex items-center gap-4';
+
+                    if (isUrgent) container.classList.add('bg-red-50', 'border-red-100');
+                    if (isOverdue) container.classList.add('bg-gray-50', 'opacity-60');
+
+                    const dayBox = document.createElement('div');
+                    dayBox.className = `w-12 h-12 rounded-xl flex flex-col items-center justify-center flex-shrink-0 shadow-sm ${isUrgent ? 'bg-red-500 text-white' : 'bg-indigo-100 text-indigo-700'}`;
+
+                    const label = document.createElement('span');
+                    label.className = 'text-[9px] font-bold leading-none uppercase tracking-tighter';
+                    label.textContent = isOverdue ? 'End' : 'Days';
+
+                    const big = document.createElement('span');
+                    big.className = 'text-lg font-black leading-tight';
+                    big.textContent = isOverdue ? '✘' : String(daysLeft);
+
+                    dayBox.appendChild(label);
+                    dayBox.appendChild(big);
+
+                    const body = document.createElement('div');
+                    body.className = 'flex-grow';
+
+                    const h4 = document.createElement('h4');
+                    h4.className = 'font-bold text-slate-800 leading-tight';
+                    h4.textContent = task.title;
+
+                    const p = document.createElement('p');
+                    p.className = 'text-[11px] text-slate-500 font-medium mt-0.5';
+                    p.textContent = task.date;
+
+                    body.appendChild(h4);
+                    body.appendChild(p);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'text-gray-300 hover:text-red-400 transition p-1';
+                    delBtn.setAttribute('aria-label', '刪除考試');
+                    delBtn.addEventListener('click', () => deleteTask(task.id));
+                    delBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>`;
+
+                    container.appendChild(dayBox);
+                    container.appendChild(body);
+                    container.appendChild(delBtn);
+
+                    lists.exam.appendChild(container);
+                });
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.remove('hidden', 'translate-y-20');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
